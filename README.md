@@ -43,10 +43,11 @@
 
 ### Virtual Machine Management
 - **Advanced Filtering**: By name, ID, type, and pool.
+- **Creation from Scratch**: Create VMs (QEMU) and containers (LXC) choosing storage, ISO/template, memory, CPU, disk and pool.
 - **Cloning**: Clone VMs/CTs with destination pool selection.
 - **Editing**: Modify names, hostname, and pool assignment.
-- **Start/Stop/Shutdown**: With safety confirmation.
-- **Secure Deletion**: With double confirmation.
+- **Start/Stop/Shutdown**: Power controls with real-time status updates.
+- **Secure Deletion**: With confirmation before removal.
 
 ### 🖥️ Integrated VNC Console (NEW!)
 

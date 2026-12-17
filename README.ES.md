@@ -43,10 +43,11 @@
 
 ### Gestión de Máquinas Virtuales
 - **Filtrado Avanzado**: Por nombre, ID, tipo y pool.
+- **Creación desde Cero**: Crea VMs (QEMU) y contenedores (LXC) eligiendo almacenamiento, ISO/plantilla, memoria, CPU, disco y pool.
 - **Clonación**: Clona VMs/CTs seleccionando el pool de destino.
 - **Edición**: Modifica nombres, nombre de host y asignación de pool.
-- **Iniciar/Detener/Apagar**: Con confirmación de seguridad.
-- **Eliminación Segura**: Con doble confirmación.
+- **Iniciar/Detener/Apagar**: Controles de energía con actualización en tiempo real.
+- **Eliminación Segura**: Con confirmación antes de eliminar.
 
 ### 🖥️ Consola VNC Integrada (¡NUEVO!)
 

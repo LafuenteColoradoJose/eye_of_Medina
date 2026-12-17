@@ -103,6 +103,7 @@ Las llamadas a Proxmox se enrutan a través del backend de Nuxt:
 
 ### Gestión de Máquinas (VM/CT)
 - **Listar/Filtrar**: Por nombre, ID, tipo (VM/CT), pool.
+- **Crear**: Crea VMs (QEMU) y contenedores (LXC) desde cero usando ISOs/plantillas, almacenamiento, recursos y pool.
 - **Clonar**: Duplica VMs/CTs seleccionando el pool de destino.
 - **Editar**: Cambia nombre, nombre de host y pool asociado.
 - **Eliminar**: Con confirmación de seguridad.
@@ -247,8 +248,8 @@ await deleteMachine('pve1', '100')
 
 | Endpoint | Método | Descripción |
 |----------|--------|-------------|
-| `/nodes/{node}/qemu` | GET | Listar VMs en un nodo |
-| `/nodes/{node}/lxc` | GET | Listar CTs en un nodo |
+| `/nodes/{node}/qemu` | GET / POST | Listar VMs en un nodo / Crear una VM |
+| `/nodes/{node}/lxc` | GET / POST | Listar CTs en un nodo / Crear un CT |
 | `/nodes/{node}/{type}/{vmid}/config` | GET/PUT | Configuración de VM/CT |
 | `/nodes/{node}/{type}/{vmid}/status/{action}` | POST | Iniciar/Detener/Apagar |
 | `/nodes/{node}/{type}/{vmid}/clone` | POST | Clonar VM/CT |

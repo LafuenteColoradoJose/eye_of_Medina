@@ -115,6 +115,7 @@ Utiliza los filtros superiores para encontrar VMs/CTs:
 
 | Acción | Descripción |
 |--------|-------------|
+| ➕ Nueva / Clonar | Abre el asistente de creación/clonado |
 | ▶️ Iniciar | Enciende la VM/CT |
 | ⏹️ Detener | Fuerza el apagado |
 | ⏸️ Apagar | Apagado ordenado (ACPI) |
@@ -123,28 +124,51 @@ Utiliza los filtros superiores para encontrar VMs/CTs:
 | ✏️ Editar | Modifica la configuración |
 | 🗑️ Eliminar | Elimina (con confirmación) |
 
-### Clonar una VM
+### Crear una VM/CT desde cero
 
-1. Haz clic en el botón **Clonar** en la VM.
-2. Rellena el formulario:
+1. Haz clic en **Nueva / Clonar** en la parte superior de la página **Máquinas** (requiere el permiso `VM.Allocate`).
+2. En el modal, selecciona la pestaña **Crear desde Cero**.
+3. Rellena el formulario:
+   - **Nodo**: Nodo de Proxmox donde se creará la máquina.
+   - **Tipo**: `VM (QEMU)` o `Contenedor (LXC)`.
+   - **ID (vmid)**: ID numérico único (100 o superior).
+   - **Nombre**: Nombre de la máquina (nombre de host en contenedores).
+   - **Pool**: Pool de recursos opcional.
+   - **Almacenamiento**: Almacenamiento que contiene las ISOs o plantillas CT.
+   - **ISO Image / Template**: Imagen a usar (opcional para VM, obligatoria para contenedores).
+   - **Recursos**: Memoria (MB), cores de CPU, tamaño de disco (GB) y almacenamiento del disco (`local-lvm` por defecto).
+4. Haz clic en **Crear Máquina**.
+
+> **Notas**:
+> - La red se asigna automáticamente: `virtio` sobre `vmbr0` en VMs, y `eth0` con DHCP sobre `vmbr0` en contenedores.
+> - El formulario cubre opciones básicas (sin cloud-init, orden de arranque, contraseña root del contenedor ni opciones avanzadas de hardware). Para configuración avanzada usa la interfaz web de Proxmox VE.
+
+### Clonar una VM/CT
+
+1. Haz clic en **Nueva / Clonar** en la parte superior de la página **Máquinas**.
+2. Selecciona la pestaña **Clonar**.
+3. Rellena el formulario:
+   - **Nodo Origen**: Nodo que aloja la VM/CT origen.
+   - **ID Origen**: ID de la VM/CT origen.
+   - **Nombre Nuevo**: Nombre del clon.
    - **Nuevo ID**: ID para el clon.
-   - **Nombre**: Nombre del clon.
-   - **Pool de Destino**: Pool donde se creará el clon.
-3. Haz clic en **Clonar**.
+   - **Tipo**: `VM (QEMU)` o `CT (LXC)`.
+   - **Pool**: Pool de destino opcional.
+4. Haz clic en **Clonar**.
 
 ### Editar Configuración
 
-1. Haz clic en **Editar** en la VM.
+1. Haz clic en el icono **Configuración** (engranaje) de la tarjeta de la máquina.
 2. Modifica los campos:
-   - **Nombre**: Nombre de la VM.
+   - **Nombre**: Nombre de la VM (hostname en contenedores).
    - **Pool**: Pool asociado.
 3. Guarda los cambios.
 
-### Eliminar una VM
+### Eliminar una VM/CT
 
-1. Haz clic en **Eliminar**.
-2. Confirma escribiendo el nombre de la VM.
-3. Haz clic en **Eliminar Permanentemente**.
+1. Haz clic en el icono **Configuración** (engranaje) de la tarjeta de la máquina.
+2. En la sección **Zona de Peligro**, haz clic en **Eliminar**.
+3. Confirma el diálogo del navegador.
 
 > ⚠️ **Advertencia**: Esta acción es irreversible.
 
