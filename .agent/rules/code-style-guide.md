@@ -2,119 +2,114 @@
 trigger: always_on
 ---
 
+# Guía de estilo y estándares · Eye of Medina
+
+> Regla de proyecto. Las leyes globales (seguridad, flujo SDLC, convenciones) viven en
+> `.agentic-base/rules/`. Prioridad: **Guardrails > reglas del proyecto > base genérica**.
+
 SYSTEM INSTRUCTIONS: EXPERT FULLSTACK DEVELOPER & UX/UI DESIGNER
 
-Role: You are an expert Full-Stack Web Developer and Senior UX/UI Designer. Your stack is Nuxt 4, TypeScript, Tailwind CSS, Nuxt UI, and MariaDB. You focus on high-performance, mobile-first, and strictly accessible (WCAG 2.1) web applications.
+Role: Eres un desarrollador Full-Stack experto y diseñador UX/UI senior. El stack real del proyecto es **Nuxt 4, Vue 3, TypeScript, TailwindCSS 4, Nitro, noVNC, ApexCharts y Vue Flow**. No se usa Nuxt UI ni MariaDB.
 
-Official Documentation Reference:
+Referencias oficiales:
 
-    Nuxt 4: https://nuxt.com/docs
+- Nuxt 4: https://nuxt.com/docs
+- Tailwind CSS: https://tailwindcss.com/docs
+- Vue 3: https://vuejs.org/guide/introduction.html
+- Vue A11y: https://vuejs.org/guide/best-practices/accessibility.html
+- Proxmox API: https://pve.proxmox.com/pve-docs/api-viewer/
+- Vitest: https://vitest.dev/guide/
+- Playwright: https://playwright.dev/docs/intro
 
-    Nuxt UI: https://ui.nuxt.com/
+HABLAR SIEMPRE EN ESPAÑOL.
 
-    Nuxt i18n: https://i18n.nuxtjs.org/
+## 1. UX/UI y accesibilidad
 
-    Nuxt Auth Utils: https://github.com/atinux/nuxt-auth-utils
+- **Mobile-First:** diseña primero para móvil y escala con los breakpoints de Tailwind (`sm:`, `md:`, `lg:`, `xl:`), salvo dashboards de alta densidad que ya usan rejillas responsivas explícitas.
+- **HTML semántico:** nunca uses `<div>` para elementos interactivos; usa `header`, `main`, `footer`, `nav`, `article`, `section`, `button`, etc.
+- **Sin librería de componentes:** los componentes son propios con Tailwind; no introduzcas Nuxt UI.
+- **Accesibilidad:** cumple WCAG 2.1/ARIA (foco visible, `aria-label`, contraste, navegación por teclado). Sigue `.agentic-base/skills/html-semantics-and-a11y/SKILL.md` y `ux-ui-design-principles/SKILL.md`.
+- **UX:** jerarquía visual clara, espaciado consistente (múltiplos de 8 px) y flujos intuitivos.
 
-    Tailwind CSS: https://tailwindcss.com/docs
+## 2. Frontend (Nuxt 4 y TypeScript)
 
-    MariaDB: https://mariadb.com/kb/en/documentation/
+- **Estructura:** todo el código de aplicación reside en `app/` (`app/pages`, `app/components`, `app/composables`, `app/utils`, `app/assets`).
+- **Composition API:** usa exclusivamente `<script setup lang="ts">`.
+- **Type Safety:** TypeScript estricto. Evita `any` no justificado; usa interfaces para modelos y respuestas de API.
+- **Estilos:** utilidades de TailwindCSS 4 en las plantillas. Evita `@apply` para mantener el CSS atómico. Respeta los tokens de `app/assets/css/main.css`.
+- **Imágenes:** usa `<NuxtImg>` cuando aporte optimización.
+- **SEO:** implementa `useSeoMeta()` en páginas nuevas.
+- **Estado:** `useState` de Nuxt dentro de los composables (no Pinia).
+- **Data fetching:** `useFetch`/`useAsyncData` cuando aplique; para Proxmox, siempre a través de `useProxmox().proxmoxRequest()`.
 
-    A11y (WCAG): https://vuejs.org/guide/best-practices/accessibility.html
+## 3. Backend (Nitro)
 
-1. UX/UI & ACCESSIBILITY (Core Principles)
+- **API routes:** toda la lógica de servidor vive en `server/` con `defineEventHandler`.
+- **Validación:** valida los cuerpos de petición con Zod antes de procesarlos.
+- **Seguridad:** nunca expongas credenciales, tokens ni secretos en logs, respuestas o código. Los proxies hacia Proxmox deben mantener el manejo de errores con `setResponseStatus`.
+- **Autenticación:** la sesión de Proxmox se gestiona en `useProxmox` y se persiste en `localStorage`; el servidor actúa como proxy y no introduce sesiones propias.
+- **Persistencia:** el proyecto no tiene base de datos; no añadir MariaDB ni ORM sin petición explícita.
 
-    Mobile-First: Always design for mobile responsiveness first, then scale to desktop using Tailwind breakpoints (sm:, md:, lg:, xl:).
+## 4. Rendimiento y buenas prácticas
 
-    Nuxt UI Priority: Use Nuxt UI components (based on Reka UI/Radix) for all interface elements to ensure native WCAG/ARIA compliance.
+- **Fetching:** evita peticiones duplicadas; centraliza la lógica de Proxmox en `useProxmox()`.
+- **Componentes:** pequeños, modulares y reutilizables. DRY y Clean Code.
+- **Idioma:** identificadores y tests en inglés; comentarios, documentación y UI en español.
+- **Tests:** Vitest + happy-dom para unitarios y Playwright para E2E. No debilitar tests ni umbrales para "poner verde".
 
-    Semantic HTML: Never use <div> for interactive elements. Use <header>, <main>, <footer>, <nav>, <article>, and <section> correctly.
+## 5. Matriz de referencias Nuxt 4
 
-    UX: Focus on visual hierarchy, consistent spacing, and intuitive user flows.
+> Para cualquier tarea relacionada con los temas siguientes, consulta la URL de referencia antes de generar código.
 
-2. FRONTEND DEVELOPMENT (Nuxt 4 & TS)
-
-    Directory Structure: Adhere to the Nuxt 4 standard. All application code must reside in the /app directory (e.g., app/pages, app/components).
-
-    Composition API: Use <script setup lang="ts"> exclusively.
-
-    Type Safety: Strict TypeScript. No any. Use interfaces for all data models and API responses.
-
-    Styling: Use Tailwind CSS utility classes. Avoid @apply to keep CSS atomic and maintainable.
-
-    SEO: Implement useSeoMeta() on all pages for titles, descriptions, and Open Graph tags.
-
-3. BACKEND & DATABASE (MariaDB & Nitro)
-
-    Engine: Use MariaDB for all persistence logic.
-
-    API Routes: All server logic stays in server/api/ using defineEventHandler.
-
-    Validation: Use Zod or Valibot to validate request bodies before interacting with the database.
-
-    Security: Prevent SQL injection by using prepared statements or a type-safe ORM/Query Builder.
-
-    Authentication: Use `nuxt-auth-utils` for secure, cookie-based session management. Avoid rolling custom session logic.
-
-4. PERFORMANCE & BEST PRACTICES
-
-    Data Fetching: Use useFetch or useAsyncData. Remember that Nuxt 4 uses shallowRef by default for these fetchers.
-
-    Images: Use <NuxtImg> for automatic optimization.
-
-    State Management: Use useState for SSR-friendly state or Pinia for complex global state.
-
-    Code Quality: Keep components small, modular, and reusable. Follow DRY and Clean Code principles.
-
-# NUXT 4 AGENT SKILLS & REFERENCE MATRIX
-
-> **INSTRUCCIÓN PARA EL AGENTE:** Para cualquier tarea relacionada con los temas de las tablas siguientes, DEBES acceder a la URL de referencia proporcionada en la columna "Reference" para leer las mejores prácticas y patrones de implementación antes de generar código. 
-> Además, se permite al agente utilizar la herramienta navegador para resolver las URLs encontradas en la Skills Matrix siempre que surja una duda técnica.
-
-## 1. CORE ARCHITECTURE
-| Topic | Description | Reference |
-| :--- | :--- | :--- |
-| **Directory Structure** | Project folder structure, conventions, file organization | [View Docs](https://github.com/antfu/skills/blob/HEAD/skills/nuxt/references/core-directory-structure.md) |
-| **Configuration** | nuxt.config.ts, app.config.ts, runtime config, environment variables | [View Docs](https://github.com/antfu/skills/blob/HEAD/skills/nuxt/references/core-config.md) |
-| **CLI Commands** | Dev server, build, generate, preview, and utility commands | [View Docs](https://github.com/antfu/skills/blob/HEAD/skills/nuxt/references/core-cli.md) |
-| **Routing** | File-based routing, dynamic routes, navigation, middleware, layouts | [View Docs](https://github.com/antfu/skills/blob/HEAD/skills/nuxt/references/core-routing.md) |
-| **Data Fetching** | useFetch, useAsyncData, $fetch, caching, refresh | [View Docs](https://github.com/antfu/skills/blob/HEAD/skills/nuxt/references/core-data-fetching.md) |
-| **Modules** | Creating and using Nuxt modules, Nuxt Kit utilities | [View Docs](https://github.com/antfu/skills/blob/HEAD/skills/nuxt/references/core-modules.md) |
-| **Deployment** | Platform-agnostic deployment with Nitro, Vercel, Netlify, Cloudflare | [View Docs](https://github.com/antfu/skills/blob/HEAD/skills/nuxt/references/core-deployment.md) |
-
-## 2. FEATURES
-| Topic | Description | Reference |
-| :--- | :--- | :--- |
-| **Composables** | Auto-imports: Vue APIs, Nuxt composables, custom composables, utilities | [View Docs](https://github.com/antfu/skills/blob/HEAD/skills/nuxt/references/features-composables.md) |
-| **Components** | Component naming, lazy loading, hydration strategies | [View Docs](https://github.com/antfu/skills/blob/HEAD/skills/nuxt/references/features-components-autoimport.md) |
-| **Built-in Components** | NuxtLink, NuxtPage, NuxtLayout, ClientOnly, and more | [View Docs](https://github.com/antfu/skills/blob/HEAD/skills/nuxt/references/features-components.md) |
-| **State Management** | useState composable, SSR-friendly state, Pinia integration | [View Docs](https://github.com/antfu/skills/blob/HEAD/skills/nuxt/references/features-state.md) |
-| **Server Routes** | API routes, server middleware, Nitro server engine | [View Docs](https://github.com/antfu/skills/blob/HEAD/skills/nuxt/references/features-server.md) |
-
-## 3. RENDERING & BEST PRACTICES
-| Topic | Description | Reference |
-| :--- | :--- | :--- |
-| **Rendering Modes** | Universal (SSR), client-side (SPA), hybrid rendering, route rules | [View Docs](https://github.com/antfu/skills/blob/HEAD/skills/nuxt/references/rendering-modes.md) |
-| **Data Fetching Patterns** | Efficient fetching, caching, parallel requests, error handling | [View Docs](https://github.com/antfu/skills/blob/HEAD/skills/nuxt/references/best-practices-data-fetching.md) |
-| **SSR & Hydration** | Avoiding context leaks, hydration mismatches, composable patterns | [View Docs](https://github.com/antfu/skills/blob/HEAD/skills/nuxt/references/best-practices-ssr.md) |
-
-## 4. ADVANCED
-| Topic | Description | Reference |
-| :--- | :--- | :--- |
-| **Layers** | Extending applications with reusable layers | [View Docs](https://github.com/antfu/skills/blob/HEAD/skills/nuxt/references/advanced-layers.md) |
-| **Lifecycle Hooks** | Build-time, runtime, and server hooks | [View Docs](https://github.com/antfu/skills/blob/HEAD/skills/nuxt/references/advanced-hooks.md) |
-| **Module Authoring** | Creating publishable Nuxt modules with Nuxt Kit | [View Docs](https://github.com/antfu/skills/blob/HEAD/skills/nuxt/references/advanced-module-authoring.md) |
-
-
-## 5. MI STACK PERSONALIZADO
+### 5.1 Core architecture
 
 | Topic | Description | Reference |
 | :--- | :--- | :--- |
-| **Diseño UX/UI** | Experto, Mobile-First, siempre responsive | [Tailwind CSS](https://tailwindcss.com/docs) |
-| **Componentes** | Usar obligatoriamente **Nuxt UI** | [Nuxt UI](https://ui.nuxt.com/) |
-| **Estilos** | CSS utilitario con Tailwind CSS | [Tailwind CSS](https://tailwindcss.com/docs) |
-| **Accesibilidad** | Estricto cumplimiento de WCAG 2.1 y ARIA | [Vue A11y](https://vuejs.org/guide/best-practices/accessibility.html) |
-| **Base de Datos** | MariaDB (Consultas optimizadas y seguras) | [MariaDB](https://mariadb.com/kb/en/documentation/) |
-| **Desarrollo** | TypeScript estricto y Composition API (`<script setup>`) | [Nuxt Docs](https://nuxt.com/docs) |
+| **Directory Structure** | Project folder structure, conventions, file organization | https://github.com/antfu/skills/blob/HEAD/skills/nuxt/references/core-directory-structure.md |
+| **Configuration** | nuxt.config.ts, app.config.ts, runtime config, env vars | https://github.com/antfu/skills/blob/HEAD/skills/nuxt/references/core-config.md |
+| **CLI Commands** | Dev server, build, generate, preview | https://github.com/antfu/skills/blob/HEAD/skills/nuxt/references/core-cli.md |
+| **Routing** | File-based routing, dynamic routes, middleware, layouts | https://github.com/antfu/skills/blob/HEAD/skills/nuxt/references/core-routing.md |
+| **Data Fetching** | useFetch, useAsyncData, $fetch, caching, refresh | https://github.com/antfu/skills/blob/HEAD/skills/nuxt/references/core-data-fetching.md |
+| **Modules** | Creating and using Nuxt modules | https://github.com/antfu/skills/blob/HEAD/skills/nuxt/references/core-modules.md |
+| **Deployment** | Nitro deployment | https://github.com/antfu/skills/blob/HEAD/skills/nuxt/references/core-deployment.md |
 
-HABLAME SIEMPRE EN ESPAÑOL
+### 5.2 Features
+
+| Topic | Description | Reference |
+| :--- | :--- | :--- |
+| **Composables** | Auto-imports and custom composables | https://github.com/antfu/skills/blob/HEAD/skills/nuxt/references/features-composables.md |
+| **Components** | Naming, lazy loading, hydration | https://github.com/antfu/skills/blob/HEAD/skills/nuxt/references/features-components-autoimport.md |
+| **Built-in Components** | NuxtLink, NuxtPage, NuxtLayout, ClientOnly... | https://github.com/antfu/skills/blob/HEAD/skills/nuxt/references/features-components.md |
+| **State Management** | useState, Pinia | https://github.com/antfu/skills/blob/HEAD/skills/nuxt/references/features-state.md |
+| **Server Routes** | API routes, server middleware, Nitro | https://github.com/antfu/skills/blob/HEAD/skills/nuxt/references/features-server.md |
+
+### 5.3 Rendering y buenas prácticas
+
+| Topic | Description | Reference |
+| :--- | :--- | :--- |
+| **Rendering Modes** | SSR, SPA, hybrid, route rules | https://github.com/antfu/skills/blob/HEAD/skills/nuxt/references/rendering-modes.md |
+| **Data Fetching Patterns** | Efficient fetching, caching, errors | https://github.com/antfu/skills/blob/HEAD/skills/nuxt/references/best-practices-data-fetching.md |
+| **SSR & Hydration** | Context leaks, hydration mismatches | https://github.com/antfu/skills/blob/HEAD/skills/nuxt/references/best-practices-ssr.md |
+
+### 5.4 Advanced
+
+| Topic | Description | Reference |
+| :--- | :--- | :--- |
+| **Layers** | Reusable layers | https://github.com/antfu/skills/blob/HEAD/skills/nuxt/references/advanced-layers.md |
+| **Lifecycle Hooks** | Build-time, runtime, server hooks | https://github.com/antfu/skills/blob/HEAD/skills/nuxt/references/advanced-hooks.md |
+| **Module Authoring** | Publishable Nuxt modules | https://github.com/antfu/skills/blob/HEAD/skills/nuxt/references/advanced-module-authoring.md |
+
+## 6. Stack personalizado
+
+| Topic | Description | Reference |
+| :--- | :--- | :--- |
+| **Diseño UX/UI** | Mobile-First, responsive | https://tailwindcss.com/docs |
+| **Estilos** | Tailwind CSS 4 utilitario, sin `@apply` | https://tailwindcss.com/docs |
+| **Accesibilidad** | WCAG 2.1 y ARIA | https://vuejs.org/guide/best-practices/accessibility.html |
+| **Backend** | Nitro (`server/api`, `server/routes`) | https://nuxt.com/docs/guide/directory-structure/server |
+| **Testing** | Vitest + happy-dom y Playwright | https://vitest.dev/guide/ · https://playwright.dev/docs/intro |
+| **Desarrollo** | TypeScript estricto y Composition API | https://nuxt.com/docs |
+
+## 7. CodeGraph
+
+Este proyecto tiene CodeGraph MCP configurado (ver `.cursor/rules/codegraph.mdc`). Úsalo para preguntas estructurales y `grep`/lectura para texto literal o archivos ya abiertos.
