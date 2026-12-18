@@ -23,6 +23,7 @@ logs
 .env.*
 !.env.example
 app/coverage/
+coverage/
 test-results/
 
 # Spanish translations of documentation

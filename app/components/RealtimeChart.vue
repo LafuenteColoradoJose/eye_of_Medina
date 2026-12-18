@@ -15,9 +15,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, shallowRef, type PropType } from 'vue'
+import { ref, computed, watch, onMounted, shallowRef, type PropType, type Component } from 'vue'
 import type { ApexOptions } from 'apexcharts'
-import type { Component } from 'vue'
 
 const apexchart = shallowRef<Component | null>(null)
 

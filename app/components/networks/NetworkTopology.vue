@@ -54,7 +54,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, onMounted, watch } from 'vue'
 import { VueFlow, useVueFlow, type Node, type Edge, Position } from '@vue-flow/core'
 import { Background } from '@vue-flow/background'
 import { Controls } from '@vue-flow/controls'
@@ -104,7 +104,6 @@ const onNodeClick = (event: any) => {
 
 // --- Constants ---
 const LAYER_WIDTH = 300
-const NODE_HEIGHT_SPACING = 80
 
 // --- Logic ---
 
