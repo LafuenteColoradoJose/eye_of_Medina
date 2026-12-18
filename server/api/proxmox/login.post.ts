@@ -1,5 +1,6 @@
 import { readBody, setResponseStatus } from 'h3'
 import { Agent } from 'undici'
+import { undiciFetchClient } from '../../utils/undici-fetch'
 
 type FetchErrorLike = {
   stack?: string
@@ -28,7 +29,7 @@ export default defineEventHandler(async (event) => {
 
     const dispatcher = allowInsecure ? new Agent({ connect: { rejectUnauthorized: false } }) : undefined
 
-    const res = await $fetch(`${host}/api2/json/access/ticket`, {
+    const res = await undiciFetchClient(`${host}/api2/json/access/ticket`, {
       method: 'POST',
       body: form,
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },

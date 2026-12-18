@@ -1,5 +1,6 @@
 import { readBody, setResponseStatus } from 'h3'
 import { Agent } from 'undici'
+import { undiciFetchClient } from '../../utils/undici-fetch'
 
 type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD' | 'OPTIONS'
 
@@ -78,7 +79,7 @@ export default defineEventHandler(async (event) => {
 
     const dispatcher = allowInsecure ? new Agent({ connect: { rejectUnauthorized: false } }) : undefined
 
-    const res = await $fetch(`${host}/api2/json${endpoint}`, {
+    const res = await undiciFetchClient(`${host}/api2/json${endpoint}`, {
       ...fetchOptions,
       dispatcher,
     })
