@@ -36,7 +36,7 @@
     "vue3-apexcharts": "1.10.0"
   },
   "devDependencies": {
-    "@nuxtjs/mcp-toolkit": "^0.6.4",
+    "@nuxtjs/mcp-toolkit": "^0.24.6",
     "@playwright/test": "^1.66.1",
     "@types/node": "^25.9.13",
     "@types/ws": "^8.18.2",
