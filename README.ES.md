@@ -149,6 +149,7 @@ eye_of_Medina/
 
 ## 📖 Documentación
 
+- [Diagrama de Arquitectura](ARCHITECTURE.html) - Flujo interactivo de login, proxy de Proxmox y consola VNC.
 - [Guía de Integración con Proxmox](Eye_of_Medina.ES.md) - Autenticación, permisos y API.
 - [Manual de Usuario](manual.ES.md) - Guía de uso del panel de control.
 

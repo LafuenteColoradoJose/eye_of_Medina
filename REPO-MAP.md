@@ -1,11 +1,13 @@
 # 🗺️ Mapa del repositorio
 
 > Una página para que cualquier agente (o persona) sepa **dónde mirar sin explorar**.
-> Última actualización: `2026-12-17`
+> Última actualización: `2026-12-18`
 
 ## 1. Qué es
 
 Eye of Medina es un dashboard web para monitorizar y gestionar clústeres Proxmox VE (VMs, contenedores LXC, storage, red, IAM y consola VNC). Está en desarrollo activo y su UI/documentación está en español.
+
+Diagrama visual interactivo de login, proxy de Proxmox y consola VNC: [`ARCHITECTURE.html`](ARCHITECTURE.html).
 
 ## 2. Entry points
 

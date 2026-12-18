@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Arquitectura de Eye of Medina: login, proxy Proxmox y consola VNC</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f3f5f9; --surface: #fff; --surface-muted: #f8fafc;
+      --text: #172033; --muted: #5c667a; --line: #d6dce7;
+      --accent: #405be8; --accent-soft: #edf0ff; --good: #167457;
+      --inferred: #946200; --edge: #8b96aa; --shadow: 0 16px 44px rgb(22 32 51 / 8%);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #111522; --surface: #1a2030; --surface-muted: #20283a;
+        --text: #edf1fb; --muted: #aab4c8; --line: #3a455b;
+        --accent: #9baaff; --accent-soft: #282f50; --good: #6ed1ae;
+        --inferred: #f0c46d; --edge: #93a0b8; --shadow: 0 16px 44px rgb(0 0 0 / 22%);
+      }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.55; }
+    a { color: var(--accent); }
+    button { font: inherit; }
+    .page { width: min(1220px, calc(100% - 32px)); margin: 0 auto; padding: 48px 0 64px; }
+    .eyebrow { color: var(--accent); font-size: .76rem; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+    h1 { margin: 8px 0; font-size: clamp(2rem, 5vw, 3.4rem); line-height: 1.08; letter-spacing: -.04em; }
+    .lead { max-width: 860px; margin: 12px 0 28px; color: var(--muted); font-size: 1.08rem; }
+    .meta { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 28px; }
+    .pill { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--line); border-radius: 999px; padding: 5px 10px; color: var(--muted); font-size: .8rem; }
+    .pill strong { color: var(--text); }
+    .panel { overflow: hidden; border: 1px solid var(--line); border-radius: 22px; background: var(--surface); box-shadow: var(--shadow); }
+    .panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 24px; border-bottom: 1px solid var(--line); }
+    .panel-head h2 { margin: 0; font-size: 1rem; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; }
+    .control { border: 1px solid var(--line); border-radius: 9px; padding: 7px 11px; background: var(--surface); color: var(--text); cursor: pointer; }
+    .control:hover, .control:focus-visible { border-color: var(--accent); outline: 2px solid color-mix(in srgb, var(--accent) 28%, transparent); outline-offset: 2px; }
+    .diagram-wrap { padding: 28px; overflow-x: auto; }
+    .diagram { display: block; width: 100%; min-width: 820px; height: auto; color: var(--edge); }
+    .edge { fill: none; stroke: var(--edge); stroke-width: 2.5; marker-end: url(#arrow); transition: opacity .18s, stroke .18s; }
+    .edge-dashed { stroke-dasharray: 7 6; }
+    .edge-label { fill: var(--muted); font-size: 13px; text-anchor: middle; }
+    .node { cursor: pointer; outline: none; }
+    .node rect { fill: var(--surface-muted); stroke: var(--line); stroke-width: 1.5; transition: stroke .18s, fill .18s, opacity .18s; }
+    .node:hover rect, .node:focus rect, .node[aria-pressed="true"] rect { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2.5; }
+    .node-title { fill: var(--text); font-size: 16px; font-weight: 700; text-anchor: middle; pointer-events: none; }
+    .node-subtitle { fill: var(--muted); font-size: 12px; text-anchor: middle; pointer-events: none; }
+    .node.is-dimmed, .edge.is-dimmed { opacity: .18; }
+    .node.is-related rect, .edge.is-related { stroke: var(--accent); }
+    .below { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(260px, .9fr); gap: 18px; margin-top: 20px; }
+    .card { border: 1px solid var(--line); border-radius: 16px; padding: 20px; background: var(--surface); }
+    .card h2 { margin: 0 0 10px; font-size: 1rem; }
+    .card p, .card li { color: var(--muted); }
+    .card p:last-child, .card ul:last-child { margin-bottom: 0; }
+    .sources { margin: 0; padding-left: 20px; }
+    .sources li + li { margin-top: 7px; }
+    .status { display: inline-block; margin-right: 6px; font-size: .76rem; font-weight: 750; }
+    .status.confirmed { color: var(--good); }
+    .status.inferred { color: var(--inferred); }
+    .selection { min-height: 140px; }
+    .selection p { margin: 0; }
+    .footer { margin-top: 24px; color: var(--muted); font-size: .82rem; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+    @media (max-width: 700px) {
+      .page { width: min(100% - 20px, 1220px); padding-top: 30px; }
+      .panel-head, .diagram-wrap { padding: 16px; }
+      .below { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <div class="eyebrow">Eye of Medina · Arquitectura</div>
+      <h1>Cómo fluye una petición desde el navegador hasta Proxmox y la consola VNC</h1>
+      <p class="lead">Vista de flujo y componentes del camino principal: el cliente Nuxt autentica y consulta Proxmox siempre a través de proxies de Nitro, y la consola noVNC se comunica con Proxmox mediante un proxy WebSocket en el servidor.</p>
+      <div class="meta" aria-label="Metadatos del diagrama">
+        <span class="pill"><strong>Vista</strong> flujo y componentes</span>
+        <span class="pill"><strong>Actualizado</strong> 2026-12-18</span>
+        <span class="pill"><strong>Base</strong> código del repositorio (commit <code>e481db9</code>)</span>
+      </div>
+    </header>
+
+    <section class="panel" aria-labelledby="diagram-title">
+      <div class="panel-head">
+        <h2 id="diagram-title">Flujo de login, proxy API y consola VNC</h2>
+        <div class="controls" aria-label="Controles del diagrama">
+          <button class="control" id="reset" type="button">Quitar selección</button>
+        </div>
+      </div>
+      <div class="diagram-wrap">
+        <p class="sr-only" id="diagram-help">Selecciona un componente con ratón o teclado para resaltar sus conexiones. Pulsa Escape para quitar la selección.</p>
+        <svg class="diagram" viewBox="0 0 1220 560" role="group" aria-labelledby="svg-title svg-desc" aria-describedby="diagram-help">
+          <title id="svg-title">Arquitectura de Eye of Medina</title>
+          <desc id="svg-desc">El navegador llama al composable useProxmox, que envía peticiones a los proxies HTTP de Nitro; Nitro accede por HTTPS a la API de Proxmox VE con ticket o API token. Para la consola, el navegador carga noVNC desde esm.sh y abre un WebSocket contra el proxy /_ws/vnc de Nitro, que se conecta por WSS a vncwebsocket de Proxmox.</desc>
+          <defs>
+            <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L10,5 L0,10 z" fill="currentColor" /></marker>
+          </defs>
+
+          <!-- Conexiones -->
+          <path class="edge" data-from="browser" data-to="composable" d="M240 115 L334 115" />
+          <text class="edge-label" x="290" y="100">login</text>
+
+          <path class="edge" data-from="composable" data-to="proxy-http" d="M560 115 L654 115" />
+          <text class="edge-label" x="610" y="100">proxy API</text>
+
+          <path class="edge" data-from="proxy-http" data-to="pve-http" d="M880 115 L974 115" />
+          <text class="edge-label" x="930" y="100">HTTPS</text>
+
+          <path class="edge" data-from="browser" data-to="novnc" d="M130 165 L130 314" />
+          <text class="edge-label" x="145" y="245" style="text-anchor: start">abre consola</text>
+
+          <path class="edge" data-from="novnc" data-to="proxy-ws" d="M240 365 L334 365" />
+          <text class="edge-label" x="290" y="350">WS /_ws/vnc</text>
+
+          <path class="edge" data-from="proxy-ws" data-to="pve-ws" d="M560 365 L654 365" />
+          <text class="edge-label" x="610" y="350">WSS</text>
+
+          <path class="edge edge-dashed" data-from="novnc" data-to="cdn" d="M130 410 C130 495 1090 495 1090 410" />
+          <text class="edge-label" x="610" y="520">import dinámico de noVNC desde esm.sh</text>
+
+          <!-- Nodos fila superior -->
+          <g class="node" id="browser" data-connects="composable novnc" tabindex="0" role="button" aria-pressed="false" aria-label="Navegador: login, páginas y consola" data-detail="Navegador del usuario. El formulario de login (app/components/login.vue) llama a useProxmox().login; las páginas usan proxmoxRequest y la consola abre noVNC. Evidencia: app/components/login.vue#L70 y app/pages/console/[id].vue#L78.">
+            <rect x="20" y="70" width="220" height="95" rx="14" />
+            <text class="node-title" x="130" y="112">Navegador</text>
+            <text class="node-subtitle" x="130" y="136">login, páginas y consola</text>
+          </g>
+
+          <g class="node" id="composable" data-connects="browser proxy-http" tabindex="0" role="button" aria-pressed="false" aria-label="useProxmox: estado de sesión, RBAC y cliente de peticiones" data-detail="Composable cliente único para Proxmox. Guarda ticket, CSRF y host en localStorage; expone login, proxmoxRequest y getVncTicket, además de permisos RBAC. Evidencia: app/composables/useProxmox.ts#L24 (login), #L99 (proxmoxRequest), #L194 (restoreSession) y #L404 (getVncTicket).">
+            <rect x="340" y="70" width="220" height="95" rx="14" />
+            <text class="node-title" x="450" y="112">useProxmox (cliente)</text>
+            <text class="node-subtitle" x="450" y="136">sesión, RBAC y peticiones</text>
+          </g>
+
+          <g class="node" id="proxy-http" data-connects="composable pve-http" tabindex="0" role="button" aria-pressed="false" aria-label="Proxy HTTP de Nitro: login y request" data-detail="Endpoints Nitro que evitan CORS y TLS autofirmado en el navegador. POST /api/proxmox/login obtiene el ticket; POST /api/proxmox/request reenvía peticiones autenticadas usando undici con el dispatcher adecuado. Evidencia: server/api/proxmox/login.post.ts#L13, server/api/proxmox/request.post.ts#L24 y server/utils/undici-fetch.ts.">
+            <rect x="660" y="70" width="220" height="95" rx="14" />
+            <text class="node-title" x="770" y="112">Proxy HTTP (Nitro)</text>
+            <text class="node-subtitle" x="770" y="136">/api/proxmox/login · /request</text>
+          </g>
+
+          <g class="node" id="pve-http" data-connects="proxy-http" tabindex="0" role="button" aria-pressed="false" aria-label="API HTTP de Proxmox VE" data-detail="Proxmox VE expone /api2/json/access/ticket para el login y el resto de operaciones. El proxy envía Cookie PVEAuthCookie + CSRFPreventionToken o cabecera Authorization si es un API token. Evidencia: server/api/proxmox/login.post.ts#L32 y server/api/proxmox/request.post.ts#L43-L51.">
+            <rect x="980" y="70" width="220" height="95" rx="14" />
+            <text class="node-title" x="1090" y="112">Proxmox VE API</text>
+            <text class="node-subtitle" x="1090" y="136">/access/ticket · /api2/json</text>
+          </g>
+
+          <!-- Nodos fila inferior -->
+          <g class="node" id="novnc" data-connects="browser proxy-ws cdn" tabindex="0" role="button" aria-pressed="false" aria-label="Consola noVNC en la página de consola" data-detail="Página app/pages/console/[id].vue. Pide el ticket con getVncTicket, importa dinámicamente @novnc/novnc 1.5.0 desde esm.sh y crea un RFB conectado al WebSocket /_ws/vnc del propio servidor. Evidencia: app/pages/console/[id].vue#L78, #L115, #L119 y #L129.">
+            <rect x="20" y="320" width="220" height="95" rx="14" />
+            <text class="node-title" x="130" y="362">Consola noVNC</text>
+            <text class="node-subtitle" x="130" y="386">app/pages/console/[id].vue</text>
+          </g>
+
+          <g class="node" id="proxy-ws" data-connects="novnc pve-ws" tabindex="0" role="button" aria-pressed="false" aria-label="Proxy WebSocket de Nitro para VNC" data-detail="Ruta server/routes/_ws/vnc.ts: recibe node, type, vmid, port, vncticket, authToken y host opcional; abre la conexión a Proxmox, reenvía tramas en ambos sentidos, registra errores reales y cierra con motivo al cliente. Soporta cookie de ticket y Authorization para API token. Evidencia: server/routes/_ws/vnc.ts#L43, L86, L88-L95.">
+            <rect x="340" y="320" width="220" height="95" rx="14" />
+            <text class="node-title" x="450" y="362">Proxy WS (Nitro)</text>
+            <text class="node-subtitle" x="450" y="386">/_ws/vnc</text>
+          </g>
+
+          <g class="node" id="pve-ws" data-connects="proxy-ws" tabindex="0" role="button" aria-pressed="false" aria-label="WebSocket vncwebsocket de Proxmox" data-detail="Endpoint WSS de Proxmox para el flujo VNC. El proxy de Nitro se conecta con vncticket más la cookie del ticket o la cabecera Authorization del API token y retransmite el Protocolo RFB entre noVNC y Proxmox. Evidencia: server/routes/_ws/vnc.ts#L86 y #L99.">
+            <rect x="660" y="320" width="220" height="95" rx="14" />
+            <text class="node-title" x="770" y="362">Proxmox vncwebsocket</text>
+            <text class="node-subtitle" x="770" y="386">WSS autenticado</text>
+          </g>
+
+          <g class="node" id="cdn" data-connects="novnc" tabindex="0" role="button" aria-pressed="false" aria-label="CDN esm.sh para el bundle de noVNC" data-detail="Dependencia externa del navegador: el código de noVNC 1.5.0 se importa en tiempo de ejecución desde esm.sh. Es un servicio de terceros fuera del repositorio; si no hay acceso a Internet, la consola no puede cargar el módulo. Evidencia: app/pages/console/[id].vue#L119.">
+            <rect x="980" y="320" width="220" height="95" rx="14" />
+            <text class="node-title" x="1090" y="362">CDN esm.sh</text>
+            <text class="node-subtitle" x="1090" y="386">bundle noVNC 1.5.0</text>
+          </g>
+        </svg>
+      </div>
+    </section>
+
+    <div class="below">
+      <section class="card" aria-labelledby="sources-title">
+        <h2 id="sources-title">Evidencia y referencias</h2>
+        <ul class="sources">
+          <li><span class="status confirmed">Confirmado</span><a href="app/components/login.vue#L70">app/components/login.vue</a> — el formulario llama a <code>useProxmox().login()</code> y redirige a <code>/dashboard</code> si funciona.</li>
+          <li><span class="status confirmed">Confirmado</span><a href="app/composables/useProxmox.ts#L24">app/composables/useProxmox.ts</a> — cliente único: login, peticiones autenticadas, tickets VNC y sesión en <code>localStorage</code> (<code>proxmox-auth-token</code>, <code>proxmox-csrf-token</code>, <code>proxmox-host</code>).</li>
+          <li><span class="status confirmed">Confirmado</span><a href="server/api/proxmox/login.post.ts#L13">server/api/proxmox/login.post.ts</a> y <a href="server/api/proxmox/request.post.ts#L24">server/api/proxmox/request.post.ts</a> — proxies HTTP de Nitro; usan <code>undici</code> con soporte de TLS autofirmado y reenvían ticket o API token.</li>
+          <li><span class="status confirmed">Confirmado</span><a href="server/routes/_ws/vnc.ts#L43">server/routes/_ws/vnc.ts</a> y <a href="app/pages/console/[id].vue#L78">app/pages/console/[id].vue</a> — flujo VNC completo: ticket, WebSocket <code>/_ws/vnc</code>, import de noVNC y eventos de conexión/error.</li>
+          <li><span class="status confirmed">Confirmado</span><a href="app/middleware/acl.global.ts#L3">app/middleware/acl.global.ts</a> y <a href="app/plugins/auth.client.ts#L2">app/plugins/auth.client.ts</a> — protección de rutas y restauración de sesión solo en cliente.</li>
+          <li><span class="status inferred">Limitación</span>La interfaz usa una CDN externa (<code>esm.sh</code>) para noVNC y los proxies desactivan la verificación TLS en escenarios concretos; están fuera del alcance de este diagrama de flujo, pero condicionan el despliegue.</li>
+        </ul>
+      </section>
+      <aside class="card selection" aria-live="polite" aria-atomic="true">
+        <h2>Detalle del componente</h2>
+        <p id="detail">Selecciona un nodo para ver su responsabilidad y evidencia.</p>
+      </aside>
+    </div>
+    <footer class="footer">Alcance: flujo principal de login, proxy API y consola VNC. No incluye el detalle de permisos RBAC, topología de red ni gestión de almacenamiento. Las relaciones reflejan el código del commit <code>e481db9</code>.</footer>
+  </main>
+  <script>
+    const nodes = [...document.querySelectorAll('.node')];
+    const edges = [...document.querySelectorAll('.edge')];
+    const detail = document.querySelector('#detail');
+    function selectNode(node) {
+      const selected = node?.classList.contains('is-selected') ? null : node;
+      nodes.forEach((item) => { item.classList.remove('is-selected', 'is-dimmed', 'is-related'); item.setAttribute('aria-pressed', 'false'); });
+      edges.forEach((edge) => edge.classList.remove('is-dimmed', 'is-related'));
+      if (!selected) { detail.textContent = 'Selecciona un nodo para ver su responsabilidad y evidencia.'; return; }
+      const relatedIds = new Set([selected.id, ...(selected.dataset.connects || '').split(/\s+/).filter(Boolean)]);
+      selected.classList.add('is-selected');
+      selected.setAttribute('aria-pressed', 'true');
+      nodes.forEach((item) => { if (item !== selected) item.classList.add(relatedIds.has(item.id) ? 'is-related' : 'is-dimmed'); });
+      edges.forEach((edge) => {
+        const isRelated = relatedIds.has(edge.dataset.from) && relatedIds.has(edge.dataset.to);
+        edge.classList.add(isRelated ? 'is-related' : 'is-dimmed');
+      });
+      detail.textContent = selected.dataset.detail || selected.getAttribute('aria-label');
+    }
+    nodes.forEach((node) => {
+      node.addEventListener('click', () => selectNode(node));
+      node.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectNode(node); }
+      });
+    });
+    document.querySelector('#reset').addEventListener('click', () => selectNode(null));
+    document.addEventListener('keydown', (event) => { if (event.key === 'Escape') selectNode(null); });
+  </script>
+</body>
+</html>
