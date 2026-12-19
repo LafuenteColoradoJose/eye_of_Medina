@@ -12,6 +12,11 @@ export default defineVitestConfig({
       // Umbrales por módulo crítico: las páginas grandes de la app quedan fuera
       // de los umbrales a propósito, aunque sí aparecen en el informe.
       thresholds: {
+        // Umbral global mínimo para evitar regresiones en la suite.
+        statements: 90,
+        branches: 85,
+        functions: 85,
+        lines: 92,
         'app/components/**': {
           statements: 90,
           branches: 85,
@@ -59,6 +64,18 @@ export default defineVitestConfig({
           branches: 85,
           functions: 85,
           lines: 90
+        },
+        'app/pages/{dashboard,machines,permissions,resources,storage,users}.vue': {
+          statements: 90,
+          branches: 72,
+          functions: 80,
+          lines: 90
+        },
+        'app/app.vue': {
+          statements: 100,
+          branches: 50,
+          functions: 100,
+          lines: 100
         },
         'app/pages/console/**': {
           statements: 85,
