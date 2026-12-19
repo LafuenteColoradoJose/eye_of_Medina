@@ -44,6 +44,8 @@ class="px-6 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded font-bold"
 </template>
 
 <script setup lang="ts">
+import { loadRfb } from '../../utils/vnc'
+
 definePageMeta({
     layout: false
 })
@@ -114,11 +116,9 @@ const connectVNC = async () => {
         if (sessionHost) params.set('host', sessionHost)
         const url = `${protocol}://${window.location.host}/_ws/vnc?${params.toString()}`
 
-        // 3. Import noVNC dynamically
-        // @ts-expect-error dynamic import of CDN bundle
-        const module = await import('https://esm.sh/@novnc/novnc@1.5.0/lib/rfb.js?bundle')
+        // 3. Cargar noVNC dinámicamente
+        const RFB = await loadRfb()
         if (!isCurrent()) return
-        const RFB = module.default
 
         // 4. Initialize RFB
         const container = document.getElementById('vnc-canvas')
